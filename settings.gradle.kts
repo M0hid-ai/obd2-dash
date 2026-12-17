@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "OBD2 Dash"
 include(":app")
+include(":shared")

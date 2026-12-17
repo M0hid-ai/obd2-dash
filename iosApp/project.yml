@@ -1,0 +1,47 @@
+# XcodeGen spec. The .xcodeproj is generated from this on CI and is not committed,
+# so the project can be edited from Windows without hand-merging a pbxproj.
+name: OBD2Dash
+
+options:
+  bundleIdPrefix: com.mohid
+  deploymentTarget:
+    iOS: "16.0"
+
+settings:
+  base:
+    MARKETING_VERSION: "0.7.1"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  OBD2Dash:
+    type: application
+    platform: iOS
+    sources:
+      - OBD2Dash
+    scheme: {}
+    info:
+      path: OBD2Dash/Info.plist
+      properties:
+        CFBundleDisplayName: OBD2 Dash
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mohid.obd2dash
+        TARGETED_DEVICE_FAMILY: "1"
+        # The Gradle build phase writes outside the sandbox Xcode gives scripts.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        FRAMEWORK_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "-framework"
+          - "Shared"
+    preBuildScripts:
+      - name: Build Kotlin shared framework
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/.."
+          ./gradlew :shared:embedAndSignAppleFrameworkForXcode

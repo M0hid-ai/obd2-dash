@@ -17,3 +17,8 @@ CLAUDE.md
 
 # Emulator crash dumps land here occasionally.
 bugreport-*.zip
+
+# Generated from iosApp/project.yml by XcodeGen.
+iosApp/*.xcodeproj
+iosApp/OBD2Dash/Info.plist
+xcuserdata/

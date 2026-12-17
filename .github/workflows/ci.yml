@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main, ios-kmp]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests and debug APK
+        run: ./gradlew :app:testDebugUnitTest :shared:testDebugUnitTest :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OBD2Dash-android-debug
+          path: app/build/outputs/apk/debug/*.apk
+
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          cd iosApp && xcodegen generate
+      # Unsigned on purpose: Sideloadly or AltStore re-signs it with your own Apple ID.
+      - name: Build unsigned app
+        run: |
+          xcodebuild -project iosApp/OBD2Dash.xcodeproj -scheme OBD2Dash \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+      - name: Package IPA
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/Build/Products/Release-iphoneos/OBD2Dash.app build/ipa/Payload/
+          cd build/ipa && zip -qr OBD2Dash-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OBD2Dash-ios-unsigned
+          path: build/ipa/OBD2Dash-unsigned.ipa
